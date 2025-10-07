@@ -262,7 +262,7 @@ def start_prod(
             "-f",
             "overrides/compose.redis.yaml",
             "-f",
-            "overrides/compose.https.yaml" if is_https and not is_traefik_labels else "overrides/compose.noproxy.yaml",
+            "overrides/compose.noproxy.yaml",  # Always use noproxy for direct HTTP access
         ]
 
         if host_backup_path and erpnext_version and cronstring:

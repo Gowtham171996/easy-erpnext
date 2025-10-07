@@ -85,8 +85,8 @@ def write_to_env(
         f'BACKUP_CRONSTRING="{cronstring}"\n',
     ]
 
-    if http_port:
-        env_file_lines.append(f"HTTP_PUBLISH_PORT={http_port}\n")
+    # Always include HTTP port for direct access
+    env_file_lines.append(f"HTTP_PUBLISH_PORT={http_port}\n")
 
     if custom_image:
         env_file_lines.append(f"CUSTOM_IMAGE={custom_image}\n")
