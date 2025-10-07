@@ -10,6 +10,12 @@ import subprocess
 import sys
 import time
 import urllib.request
+import requests
+from urllib3.exceptions import InsecureRequestWarning
+import urllib3
+
+# Suppress only the single InsecureRequestWarning from urllib3
+urllib3.disable_warnings(InsecureRequestWarning)
 from shutil import move, unpack_archive, which
 from typing import Dict, List
 
@@ -583,6 +589,67 @@ def start_prod(
     return db_pass, admin_pass, passwords_file_path
 
 
+def verify_site_health(site_url: str, http_port: str = "8080", max_retries: int = 6, delay: int = 10) -> tuple[bool, str]:
+    """
+    Verify if the site is up and responding.
+    Args:
+        site_url: The site URL without protocol
+        http_port: The HTTP port to check
+        max_retries: Number of times to retry
+        delay: Delay between retries in seconds
+    Returns:
+        Tuple of (success: bool, message: str)
+    """
+    urls = [
+        f"http://{site_url}:{http_port}/api/method/frappe.auth.get_logged_user",  # HTTP check
+        f"https://{site_url}/api/method/frappe.auth.get_logged_user"  # HTTPS check
+    ]
+    
+    for attempt in range(max_retries):
+        for url in urls:
+            try:
+                response = requests.get(url, timeout=5, verify=False)
+                if response.status_code == 200:
+                    return True, f"✅ Site is accessible at {url}"
+                elif response.status_code == 401:  # Unauthorized but site is up
+                    return True, f"✅ Site is running at {url} (requires login)"
+            except requests.RequestException as e:
+                logging.warning(f"Attempt {attempt + 1}/{max_retries} failed for {url}: {str(e)}")
+        
+        if attempt < max_retries - 1:  # Don't sleep on the last attempt
+            time.sleep(delay)
+    
+    return False, "❌ Site is not accessible after multiple retries"
+
+def take_site_backup(project: str, site_name: str) -> tuple[bool, str]:
+    """
+    Take a backup of the specified site using bench backup command
+    Args:
+        project: Docker project name
+        site_name: Name of the site to backup
+    Returns:
+        Tuple of (success: bool, message: str)
+    """
+    try:
+        cmd = [
+            "docker", "compose",
+            "-p", project,
+            "exec", "-T", "backend",
+            "bench", "--site", site_name,
+            "execute", "frappe.utils.backups.backup"
+        ]
+        
+        result = subprocess.run(
+            cmd,
+            check=True,
+            capture_output=True,
+            text=True
+        )
+        return True, "✅ Backup completed successfully"
+    except subprocess.CalledProcessError as e:
+        error_msg = e.stderr if e.stderr else str(e)
+        return False, f"❌ Backup failed: {error_msg}"
+
 def setup_prod(
     project: str,
     sites: List[str],
@@ -653,6 +720,23 @@ def setup_prod(
             f"Access your site via HTTP at: http://{sitename_for_url}:8080/app/home",
             level=2,
         )
+
+    # Verify site health and take backup
+    cprint("\nVerifying site accessibility and taking backup...", level=3)
+    
+    # Use the appropriate port based on configuration
+    verify_port = http_port if not is_https and http_port else "8080"
+    
+    # Try to verify site health multiple times
+    success, msg = verify_site_health(sitename_for_url, http_port=verify_port)
+    cprint(f"Site Health Check: {msg}", level=2 if success else 1)
+    
+    if success:
+        # If site is up, take backup
+        backup_success, backup_msg = take_site_backup(project, sitename_for_url)
+        cprint(f"Backup Status: {backup_msg}", level=2 if backup_success else 1)
+    else:
+        cprint("⚠️ Skipping backup as site is not accessible", level=3)
 
 
 def update_prod(
