@@ -162,4 +162,84 @@ Backups are scheduled using cron expressions:
 
 ## License
 
+# Easy ERPNext Installer
+
+A simplified installer for ERPNext with Docker support and Traefik integration.
+
+## Features
+
+- Easy deployment of ERPNext instances
+- Docker Compose based setup
+- Traefik integration for reverse proxy
+- Automatic backup functionality
+- Site health monitoring
+- HTTP and HTTPS support
+
+## Prerequisites
+
+- Python 3.x
+- Docker and Docker Compose
+- Git
+
+## Quick Start
+
+1. Clone the repository:
+```bash
+git clone https://github.com/Gowtham171996/easy-erpnext.git
+cd easy-erpnext
+```
+
+2. Create a virtual environment and install dependencies:
+```bash
+python3 -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+3. Deploy ERPNext:
+```bash
+# For HTTP only setup (e.g., port 8080)
+python easy-install.py deploy -n projectname -s yourdomain.com -a frappe -a erpnext --http-port=8080 --no-ssl
+
+# For HTTPS setup with Traefik
+python easy-install.py deploy -n projectname -s yourdomain.com -a frappe -a erpnext --host-backup-path=/path/to/backup
+```
+
+## Configuration
+
+### HTTP Setup
+- Default port: 8080
+- Access URL: http://yourdomain.com:8080
+
+### HTTPS Setup with Traefik
+- Requires Traefik running with SSL configuration
+- Access URL: https://yourdomain.com
+
+### Backup Configuration
+- Automatic backups during deployment
+- Custom backup schedules supported
+- Default backup path: /home/ubuntu/backup/erpdata
+
+## Health Checks
+
+The system automatically performs health checks:
+- HTTP accessibility verification
+- HTTPS connectivity testing
+- Automatic backup verification
+
+## Troubleshooting
+
+### Common Issues
+
+1. Bad Gateway with HTTPS:
+   - Verify Traefik configuration
+   - Check SSL certificate status
+   - Ensure proper network connectivity
+
+2. Database Connection:
+   - Check MariaDB service status
+   - Verify database credentials
+
+## License
+
 MIT License - See LICENSE file for details
