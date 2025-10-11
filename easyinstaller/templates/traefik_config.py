@@ -10,31 +10,37 @@ http:
       entryPoints:
         - "websecure"
       rule: "Host(`{sitename}`)"
-      service: "{service_name}"
+      service: "frontend"
       tls:
         certResolver: letsencrypt
       middlewares:
-        - "proxy-render-fix"
-        - "compress"
+        - "secure-headers"
+        - "proxy-headers"
 
   services:
-    {service_name}:
+    frontend:
       loadBalancer:
         servers:
-          - url: "http://backend:8000"
+          - url: "http://frontend:8080"
         passHostHeader: true
         healthCheck:
-          path: "/app"
+          path: "/"
           interval: "10s"
-          timeout: "5s"
+          timeout: "3s"
 
   middlewares:
-    proxy-render-fix:
+    secure-headers:
+      headers:
+        sslRedirect: true
+        forceSTSHeader: true
+        stsIncludeSubdomains: true
+        stsPreload: true
+        stsSeconds: 31536000
+    proxy-headers:
       headers:
         customRequestHeaders:
           X-Forwarded-Proto: "https"
-          Host: "{sitename}"
+          X-Forwarded-For: true
+          X-Real-IP: true
         customResponseHeaders:
-          Access-Control-Allow-Origin: "*"
-    compress:
-      compress: {}
+          Strict-Transport-Security: "max-age=31536000"
