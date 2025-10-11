@@ -402,8 +402,11 @@ def start_prod(
             email=email,
             cronstring=cronstring,
             erpnext_version=erpnext_version,
-            # Only set HTTP_PUBLISH_PORT if not using Traefik (is_traefik_labels)
-            http_port=http_port if not is_traefik_labels and http_port else None,
+            # Always set HTTP_PUBLISH_PORT when user provided an explicit http_port.
+            # Some compose templates reference this variable even when Traefik labels
+            # are present (for published host ports). Writing it ensures the generated
+            # compose reflects the user's requested host port.
+            http_port=http_port if http_port else None,
             custom_image=custom_image,
             custom_tag=custom_tag,
         )
@@ -450,8 +453,8 @@ def start_prod(
             email=email,
             cronstring=cronstring,
             erpnext_version=erpnext_version,
-            # Only set HTTP_PUBLISH_PORT if not using Traefik (is_traefik_labels)
-            http_port=http_port if not is_traefik_labels and http_port else None,
+            # Always set HTTP_PUBLISH_PORT when user provided an explicit http_port.
+            http_port=http_port if http_port else None,
             custom_image=custom_image,
             custom_tag=custom_tag,
         )
